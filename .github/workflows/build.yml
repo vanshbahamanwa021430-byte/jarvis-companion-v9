@@ -55,8 +55,6 @@ jobs:
           mkdir -p _pages
           cp -r site/* _pages/
           cp android/app/build/outputs/apk/debug/app-debug.apk _pages/jarvis-companion-v9-debug.apk
-          SHA=$(sha256sum _pages/jarvis-companion-v9-debug.apk | awk '{print $1}')
-          sed -i "s|f5c9d4ae081df23ec1de4ed309bde4f399b1b1a18f1d5e1bdeed2b8ad10a4ce1|${SHA}|g" _pages/index.html
       - name: Configure Pages
         if: github.event_name != 'pull_request'
         uses: actions/configure-pages@v5

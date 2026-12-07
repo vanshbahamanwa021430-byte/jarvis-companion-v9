@@ -1,419 +1,408 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>JARVIS COMPANION · v9 Holographic HUD & APK</title>
-  <style>
-    :root {
-      --bg: #05090e;
-      --surface: #0a121c;
-      --panel: rgba(16, 28, 42, 0.86);
-      --border: rgba(0, 229, 255, 0.24);
-      --border-strong: rgba(0, 229, 255, 0.55);
-      --cyan: #00e5ff;
-      --cyan-soft: #40c4ff;
-      --ok: #22d3a6;
-      --warn: #f5b942;
-      --danger: #ff5c7c;
-      --text: #e6f4ff;
-      --muted: #88a4bd;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      min-height: 100vh;
-      background:
-        radial-gradient(circle at 50% 0%, rgba(0, 229, 255, 0.12), transparent 55%),
-        linear-gradient(rgba(0, 229, 255, 0.03) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(0, 229, 255, 0.03) 1px, transparent 1px),
-        var(--bg);
-      background-size: 100% 100%, 40px 40px, 40px 40px, 100% 100%;
-      color: var(--text);
-      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      line-height: 1.5;
-    }
-    .shell { max-width: 1120px; margin: 0 auto; padding: 20px 18px 64px; }
-    .topbar {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 14px; padding: 14px 18px; border: 1px solid var(--border); border-radius: 14px;
-      background: var(--panel); backdrop-filter: blur(10px);
-    }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .brand-dot {
-      width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--cyan);
-      display: grid; place-items: center; box-shadow: 0 0 18px rgba(0, 229, 255, 0.35);
-    }
-    .brand-dot::after {
-      content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--cyan);
-      box-shadow: 0 0 12px var(--cyan);
-    }
-    .brand h1 { font-size: 1rem; letter-spacing: 0.14em; font-weight: 700; color: var(--cyan); }
-    .brand small { display: block; font-size: 0.72rem; letter-spacing: 0.08em; color: var(--muted); }
-    .status-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-    .pill {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.74rem;
-      padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border);
-      background: rgba(5, 9, 14, 0.7); color: var(--cyan);
-    }
-    .pill.ok { border-color: rgba(34, 211, 166, 0.5); color: var(--ok); }
-    .btn {
-      display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 10px;
-      font-weight: 600; font-size: 0.88rem; cursor: pointer; text-decoration: none;
-      border: 1px solid var(--border-strong); background: rgba(0, 229, 255, 0.14); color: var(--cyan);
-      transition: transform 0.12s ease, background 0.15s ease, box-shadow 0.15s ease;
-    }
-    .btn:hover { background: rgba(0, 229, 255, 0.24); box-shadow: 0 0 22px rgba(0, 229, 255, 0.28); transform: translateY(-1px); }
-    .btn.primary { background: var(--cyan); color: #041017; border-color: var(--cyan); }
-    .btn.primary:hover { background: #5ef0ff; }
-    .btn.danger { border-color: rgba(255, 92, 124, 0.55); background: rgba(255, 92, 124, 0.14); color: var(--danger); }
-    .btn.ghost { border-color: var(--border); background: transparent; color: var(--text); }
-
-    .hero {
-      margin-top: 20px; display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 18px;
-    }
-    @media (max-width: 820px) { .hero { grid-template-columns: 1fr; } }
-    .card {
-      background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
-      padding: 20px; backdrop-filter: blur(8px);
-    }
-    .card h2 {
-      font-size: 0.85rem; letter-spacing: 0.14em; text-transform: uppercase;
-      color: var(--cyan); margin-bottom: 12px;
-    }
-    .core-wrap {
-      display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px;
-    }
-    .arc-core { width: 196px; height: 196px; cursor: pointer; }
-    .ring-outer { animation: spin 18s linear infinite; transform-origin: 100px 100px; }
-    .ring-inner { animation: spinRev 11s linear infinite; transform-origin: 100px 100px; }
-    .pulse { animation: pulse 2.6s ease-in-out infinite; transform-origin: 100px 100px; }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    @keyframes spinRev { to { transform: rotate(-360deg); } }
-    @keyframes pulse { 0%,100% { opacity: 0.82; transform: scale(1); } 50% { opacity: 1; transform: scale(1.08); } }
-
-    .apk-box {
-      display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
-    }
-    .apk-meta {
-      display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.78rem;
-    }
-    .metric {
-      padding: 10px 12px; border-radius: 10px; background: rgba(5, 9, 14, 0.65);
-      border: 1px solid rgba(0, 229, 255, 0.14);
-    }
-    .metric span { display: block; color: var(--muted); font-size: 0.68rem; text-transform: uppercase; }
-    .metric b { color: var(--text); font-size: 0.86rem; }
-    .sha {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.72rem;
-      color: var(--muted); word-break: break-all; background: rgba(5, 9, 14, 0.7);
-      padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(0, 229, 255, 0.14);
-    }
-
-    .tabs {
-      margin-top: 20px; display: flex; flex-wrap: wrap; gap: 8px;
-      border-bottom: 1px solid var(--border); padding-bottom: 10px;
-    }
-    .tab {
-      padding: 8px 14px; border-radius: 10px; border: 1px solid var(--border);
-      background: rgba(10, 18, 28, 0.8); color: var(--muted); cursor: pointer;
-      font-weight: 600; font-size: 0.82rem; letter-spacing: 0.06em;
-    }
-    .tab.active {
-      background: rgba(0, 229, 255, 0.16); border-color: var(--cyan); color: var(--cyan);
-    }
-    .badge {
-      display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px;
-      background: var(--warn); color: #05090e; font-size: 0.7rem; font-weight: 700;
-    }
-    .panel { display: none; margin-top: 16px; }
-    .panel.active { display: block; }
-    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
-    @media (max-width: 720px) { .grid-2 { grid-template-columns: 1fr; } }
-
-    .item {
-      padding: 14px; border-radius: 12px; border: 1px solid var(--border);
-      background: rgba(5, 9, 14, 0.6); margin-bottom: 10px;
-    }
-    .item-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 6px; }
-    .item-title { font-weight: 600; font-size: 0.94rem; }
-    .tag {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.7rem;
-      padding: 3px 8px; border-radius: 6px; border: 1px solid var(--border); color: var(--cyan);
-    }
-    .tag.ok { border-color: rgba(34,211,166,0.5); color: var(--ok); }
-    .tag.warn { border-color: rgba(245,185,66,0.5); color: var(--warn); }
-    .tag.danger { border-color: rgba(255,92,124,0.5); color: var(--danger); }
-    .muted { color: var(--muted); font-size: 0.85rem; }
-    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-    .cmd-bar { display: flex; gap: 8px; margin-top: 12px; width: 100%; }
-    .cmd-bar input {
-      flex: 1; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
-      background: rgba(5, 9, 14, 0.8); color: var(--text); font-size: 0.88rem;
-    }
-    .log-list { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.78rem; }
-    footer {
-      margin-top: 28px; text-align: center; color: var(--muted); font-size: 0.78rem;
-      border-top: 1px solid rgba(0, 229, 255, 0.14); padding-top: 16px;
-    }
-  </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#050302">
+  <meta name="referrer" content="no-referrer">
+  <title>Jarvis Companion · Access desk</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./app.css">
+  <script src="./serverless-bridge.js" defer></script>
+  <script src="./app.js" defer></script>
 </head>
-<body>
-  <div class="shell">
-    <header class="topbar">
-      <div class="brand">
-        <div class="brand-dot" aria-hidden="true"></div>
-        <div>
-          <h1>JARVIS COMPANION · V9</h1>
-          <small>ZERO-TRUST APPROVAL GATE · ANYTIME WORKFLOWS · ANDROID HUD</small>
-        </div>
-      </div>
-      <div class="status-row">
-        <span class="pill ok">● SYSTEMS ONLINE</span>
-        <span class="pill" id="clock">--:--:--</span>
-        <a class="btn primary" href="./jarvis-companion-v9-debug.apk" download>⬇ Download APK (27 MB)</a>
-      </div>
-    </header>
+<body data-core="offline">
+  <a class="skip" href="#main">Skip to main content</a>
+  <svg class="sprites" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="m12 22 2.4-1.4c3.5-2 5.6-5.7 5.6-9.7V6l-8-4-8 4v4.9c0 4 2.1 7.7 5.6 9.7L12 22Z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14m6-14v14"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5v14l11-7L7 5Z"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m6 12 4 4 8-8"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 5h16l2 10v5H2v-5L4 5Z"/><path d="M2 15h6l2 2h4l2-2h6"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4m11.4-11.4 1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z"/></symbol>
+    <symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18Z" fill="currentColor"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="i-core" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="5.5" stroke-dasharray="3 2"/><path d="M12 9.5 14.2 13.3H9.8Z"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4m0 3v.01"/></symbol>
+  </svg>
 
-    <section class="hero">
-      <div class="card core-wrap">
-        <h2>Arc Core · Interactive Command Desk</h2>
-        <svg class="arc-core" viewBox="0 0 200 200" id="arcCore" role="button" tabindex="0" aria-label="Trigger sample Jarvis approval request">
-          <circle cx="100" cy="100" r="90" fill="none" stroke="rgba(0,229,255,0.22)" stroke-width="1.5" />
-          <g class="ring-outer">
-            <circle cx="100" cy="100" r="78" fill="none" stroke="#00e5ff" stroke-width="3" stroke-dasharray="28 14 8 14" />
-          </g>
-          <g class="ring-inner">
-            <circle cx="100" cy="100" r="56" fill="none" stroke="#40c4ff" stroke-width="2" stroke-dasharray="18 10" />
-          </g>
-          <circle class="pulse" cx="100" cy="100" r="30" fill="rgba(0,229,255,0.2)" stroke="#00e5ff" stroke-width="2.5" />
-          <circle cx="100" cy="100" r="12" fill="#00e5ff" />
-          <text x="100" y="104" text-anchor="middle" fill="#041017" font-size="7" font-weight="700" font-family="monospace">CORE</text>
-        </svg>
-        <p id="coreReply" class="muted">Good day. Tap the Arc Core or enter a command below to stage a one-time approval request.</p>
-        <form class="cmd-bar" id="cmdForm">
-          <input id="cmdInput" type="text" placeholder="e.g. Set a 5-minute timer and turn on the flashlight" />
-          <button class="btn" type="submit">Stage</button>
-        </form>
-      </div>
+  <header class="topbar">
+    <a class="brand" href="#main" aria-label="Jarvis Companion home">
+      <span class="logo"><svg aria-hidden="true"><use href="#i-core"/></svg></span>
+      <span class="brand-text"><strong>Jarvis Companion</strong><small>v2.2.1 · one approval per access</small></span>
+    </a>
+    <div class="hud-clock" aria-hidden="true"><time id="clock">--:--:--</time><span id="clock-date"></span></div>
+    <div class="topbar-actions">
+      <a class="button ghost" href="./jarvis-companion-v9-debug.apk" download><span>APK</span></a>
+      <span id="live" class="live" role="status" aria-live="polite" hidden><i aria-hidden="true"></i><span id="live-label">Live</span></span>
+      <span id="mode" class="mode-chip" hidden>Mode <b id="mode-label">–</b></span>
+      <button id="theme" class="button ghost icon-only" type="button" aria-label="Theme: HUD dark"><svg aria-hidden="true"><use href="#i-moon"/></svg></button>
+      <button id="logout" class="button ghost" type="button" hidden><svg aria-hidden="true"><use href="#i-lock"/></svg><span>Lock</span></button>
+    </div>
+  </header>
 
-      <div class="card apk-box">
-        <div>
-          <h2>Android Build · Sideload Package</h2>
-          <p class="muted" style="margin-bottom: 12px;">
-            Native Kotlin + Jetpack Compose Android client built with Gradle 9.3.1, AGP 9.1.1, and Android SDK 36.1.
-          </p>
-          <div class="apk-meta">
-            <div class="metric"><span>Package ID</span><b>com.aistudio.jarvishud.vqxrkz</b></div>
-            <div class="metric"><span>Build Variant</span><b>v9 Debug · Signed</b></div>
-            <div class="metric"><span>Target / Min SDK</span><b>API 36 / API 24+</b></div>
-            <div class="metric"><span>Size</span><b>27 MB (.apk)</b></div>
-          </div>
-          <div class="sha" style="margin-top: 10px;">
-            <strong style="color:var(--cyan);">SHA-256:</strong> f5c9d4ae081df23ec1de4ed309bde4f399b1b1a18f1d5e1bdeed2b8ad10a4ce1
-          </div>
-        </div>
-        <div class="actions">
-          <a class="btn primary" href="./jarvis-companion-v9-debug.apk" download>⬇ Download jarvis-companion-v9-debug.apk</a>
-          <button class="btn ghost" type="button" id="stageDemoBtn">+ Stage Sample Approval</button>
-        </div>
-      </div>
-    </section>
+  <div class="hud-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 
-    <nav class="tabs" aria-label="Jarvis v9 Tabs">
-      <button class="tab active" data-tab="approvals">Approvals <span class="badge" id="pendingBadge">1</span></button>
-      <button class="tab" data-tab="workflows">Workflows</button>
-      <button class="tab" data-tab="studio">Studio</button>
-      <button class="tab" data-tab="protocol">Protocol & Install</button>
-    </nav>
-
-    <section class="panel active" id="panel-approvals">
-      <div class="grid-2">
-        <div class="card">
-          <h2>Pending Approval Gate (Zero Wit · Exact Scope)</h2>
-          <div id="pendingList"></div>
-          <div class="actions">
-            <button class="btn danger" type="button" id="revokeAllBtn">Pause & Revoke Unused Grants</button>
-          </div>
-        </div>
-        <div class="card">
-          <h2>Decision Audit Log</h2>
-          <div id="auditLog" class="log-list"></div>
-        </div>
-      </div>
-    </section>
-
-    <section class="panel" id="panel-workflows">
-      <div class="card">
-        <h2>Anytime Workflows (Schedule Grants Zero Permission)</h2>
-        <div class="item">
-          <div class="item-head">
-            <span class="item-title">Friday Dossier Briefing</span>
-            <span class="tag ok">ACTIVE · FRI 18:00 LOCAL</span>
-          </div>
-          <p class="muted">Scope: Read recent saved dossiers -> Generate cited summary in Jarvis. Requires a fresh one-time approval at run time.</p>
-          <div class="actions">
-            <button class="btn" type="button" onclick="stageRequest('Run Workflow: Friday Dossier Briefing', 'Read approved dossier scope (last 7 days)', 'Generate cited weekly summary')">Run Now (Request Approval)</button>
-          </div>
-        </div>
-        <div class="item">
-          <div class="item-head">
-            <span class="item-title">Build Failure Watch</span>
-            <span class="tag">MONITORING</span>
-          </div>
-          <p class="muted">Alerts once on an interrupted build with failed step and next action—never placing private content in notification previews.</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="panel" id="panel-studio">
-      <div class="grid-2">
-        <div class="card">
-          <h2>Workshop Build & Monitor</h2>
-          <div class="item">
-            <div class="item-head"><span class="item-title">Android v9 Compose Build</span><span class="tag ok">HEALTHY</span></div>
-            <p class="muted">Gradle 9.3.1 · AGP 9.1.1 · Zero Kotlin compilation errors · 186/186 backend unit tests verified.</p>
-          </div>
-          <div class="item">
-            <div class="item-head"><span class="item-title">Firebase Auth & Firestore Sync</span><span class="tag warn">CONFIG OPTIONAL</span></div>
-            <p class="muted">Add <code>android/app/google-services.json</code> before building a release APK to activate cloud sign-in and sync.</p>
-          </div>
-        </div>
-        <div class="card">
-          <h2>Research Ledger & Consented Memory</h2>
-          <div class="item">
-            <div class="item-head"><span class="item-title">Tell Jarvis Once</span><span class="tag">EXPLICIT SAVE</span></div>
-            <p class="muted">Reuses saved project facts across sessions with review, edit, and delete—while still gating private file reads behind Allow Once.</p>
-          </div>
-          <div class="item">
-            <div class="item-head"><span class="item-title">Consented Conversation Recorder</span><span class="tag ok">VISIBLE ONLY</span></div>
-            <p class="muted">Requires explicit participant consent toggle, flags unclear audio honestly, and gates archive search behind approval.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="panel" id="panel-protocol">
-      <div class="card">
-        <h2>Install APK on Android & Device Controls</h2>
-        <div class="item">
-          <div class="item-head"><span class="item-title">1. Download & Sideload</span><span class="tag ok">ANDROID 7.0+ (API 24)</span></div>
-          <p class="muted">Tap <strong>Download APK</strong> above on your Android phone, open <code>jarvis-companion-v9-debug.apk</code>, and allow installation from your browser if prompted.</p>
-        </div>
-        <div class="item">
-          <div class="item-head"><span class="item-title">2. Optional Local Python Desk</span><span class="tag">LOOPBACK DEFAULT</span></div>
-          <p class="muted">Run <code>python3 server.py</code> from the repository on your computer to launch the local approval broker and holographic HUD.</p>
-        </div>
-      </div>
-    </section>
-
-    <footer>
-      Jarvis Companion v9 · One explicit approval per sensitive action · Honest status & audit trail
-    </footer>
+  <div id="boot" class="boot" hidden>
+    <div class="boot-visual" aria-hidden="true">
+      <svg aria-hidden="true" class="boot-rings" viewBox="-100 -100 200 200" focusable="false">
+        <circle class="br br1" r="90"/><circle class="br br2" r="72"/><circle class="br br3" r="54"/><circle class="br-core" r="22"/>
+      </svg>
+      <ol class="boot-log">
+        <li>Initialising core interface</li>
+        <li>Secure link · loopback only</li>
+        <li>Approval guard · armed</li>
+        <li>Activity log · synchronised</li>
+      </ol>
+      <p id="boot-greeting" class="boot-greeting"></p>
+    </div>
+    <button id="boot-skip" class="button ghost boot-skip" type="button">Skip intro</button>
   </div>
 
-  <script>
-    const pending = [
-      {
-        id: "req-101",
-        target: "Device Hardware · Flashlight & Timer",
-        operation: "Turn on flashlight and start a 5-minute timer",
-        purpose: "Voice command staged from Arc Core",
-        expiresAt: Date.now() + 300000
-      }
-    ];
-    const audit = [
-      { ts: new Date().toLocaleTimeString(), status: "READY", detail: "Approval Gate initialized · zero unused grants active" }
-    ];
+  <main id="main" tabindex="-1">
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-    function updateClock() {
-      document.getElementById("clock").textContent = new Date().toLocaleTimeString();
-      renderPending();
-    }
-    function stageRequest(target, operation, purpose) {
-      pending.unshift({
-        id: "req-" + Math.floor(100 + Math.random() * 900),
-        target, operation, purpose, expiresAt: Date.now() + 180000
-      });
-      document.getElementById("coreReply").textContent = `Approval staged for: ${operation}. Review in the Approvals tab.`;
-      activateTab("approvals");
-      renderPending();
-    }
-    function decide(id, outcome) {
-      const idx = pending.findIndex((p) => p.id === id);
-      if (idx === -1) return;
-      const item = pending.splice(idx, 1)[0];
-      audit.unshift({ ts: new Date().toLocaleTimeString(), status: outcome, detail: `${item.target} — ${item.operation}` });
-      document.getElementById("coreReply").textContent = outcome === "ALLOWED"
-        ? `One-time grant consumed and executed: ${item.operation}.`
-        : `Request ${outcome.toLowerCase()}: no action was taken.`;
-      renderPending();
-      renderAudit();
-    }
-    function renderPending() {
-      const now = Date.now();
-      for (let i = pending.length - 1; i >= 0; i--) {
-        if (pending[i].expiresAt <= now) {
-          const exp = pending.splice(i, 1)[0];
-          audit.unshift({ ts: new Date().toLocaleTimeString(), status: "EXPIRED", detail: `${exp.target} — expired unused` });
-          renderAudit();
-        }
-      }
-      document.getElementById("pendingBadge").textContent = String(pending.length);
-      const container = document.getElementById("pendingList");
-      if (!pending.length) {
-        container.innerHTML = `<div class="item"><p class="muted">No pending approval requests. Stage one from the Arc Core or Workflows tab.</p></div>`;
-        return;
-      }
-      container.innerHTML = pending.map((p) => {
-        const secs = Math.max(0, Math.ceil((p.expiresAt - now) / 1000));
-        return `<div class="item">
-          <div class="item-head">
-            <span class="item-title">${p.target}</span>
-            <span class="tag warn">EXPIRES IN ${secs}s</span>
-          </div>
-          <p class="muted"><strong>Action:</strong> ${p.operation}</p>
-          <p class="muted"><strong>Purpose:</strong> ${p.purpose}</p>
-          <div class="actions">
-            <button class="btn primary" type="button" onclick="decide('${p.id}','ALLOWED')">Allow Once</button>
-            <button class="btn danger" type="button" onclick="decide('${p.id}','DENIED')">Deny</button>
-          </div>
-        </div>`;
-      }).join("");
-    }
-    function renderAudit() {
-      document.getElementById("auditLog").innerHTML = audit.slice(0, 10).map((a) => {
-        const cls = a.status === "ALLOWED" ? "ok" : (a.status === "DENIED" || a.status === "REVOKED" ? "danger" : "warn");
-        return `<div class="item"><div class="item-head"><span class="tag ${cls}">${a.status}</span><span class="muted">${a.ts}</span></div><div>${a.detail}</div></div>`;
-      }).join("");
-    }
-    function activateTab(name) {
-      document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.tab === name));
-      document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === "panel-" + name));
-    }
-    document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => activateTab(t.dataset.tab)));
-    document.getElementById("arcCore").addEventListener("click", () => stageRequest("Voice Action · Arc Core", "Check battery & workspace health telemetry", "Interactive HUD tap"));
-    document.getElementById("stageDemoBtn").addEventListener("click", () => stageRequest("Private Memory Search", "Search consented meeting summaries (last 3 days)", "User requested demo approval"));
-    document.getElementById("revokeAllBtn").addEventListener("click", () => {
-      while (pending.length) {
-        const r = pending.pop();
-        audit.unshift({ ts: new Date().toLocaleTimeString(), status: "REVOKED", detail: `${r.target} — revoked by owner` });
-      }
-      renderPending();
-      renderAudit();
-    });
-    document.getElementById("cmdForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const val = document.getElementById("cmdInput").value.trim();
-      if (!val) return;
-      document.getElementById("cmdInput").value = "";
-      stageRequest("Voice Command · Approval Required", val, "Staged from Core command bar");
-    });
+    <section id="loading" class="center-card" aria-busy="true">
+      <span class="spinner" aria-hidden="true"></span>
+      <p>Connecting to your access desk…</p>
+    </section>
 
-    renderPending();
-    renderAudit();
-    updateClock();
-    setInterval(updateClock, 1000);
-  </script>
+    <section id="offline" class="center-card is-offline" hidden aria-labelledby="offline-title">
+      <div class="marker danger"><svg aria-hidden="true"><use href="#i-alert"/></svg></div>
+      <p class="eyebrow">Link status · offline</p>
+      <h1 id="offline-title">Can’t reach the local server</h1>
+      <p class="muted">Check that <code>python server.py</code> is still running in your terminal, then try again.</p>
+      <button id="retry" class="button primary" type="button">Try again</button>
+    </section>
+
+    <section id="unlock" class="center-card" aria-labelledby="login-title" hidden>
+      <div class="unlock-emblem" aria-hidden="true">
+        <svg aria-hidden="true" viewBox="-100 -100 200 200" focusable="false">
+          <circle class="ue ue1" r="90"/><circle class="ue ue2" r="74"/><circle class="ue ue3" r="58"/><circle class="ue-core" r="30"/>
+        </svg>
+        <svg aria-hidden="true" class="ue-lock"><use href="#i-lock"/></svg>
+      </div>
+      <p class="eyebrow">Owner access · identity required</p>
+      <h1 id="login-title">Unlock your access desk</h1>
+      <p class="muted">Paste the owner key printed in your server terminal. Every action still needs your approval.</p>
+      <form id="login-form" novalidate>
+        <label for="key">Owner key</label>
+        <input id="key" name="key" type="password" autocomplete="off" spellcheck="false" required aria-describedby="login-error">
+        <p id="login-error" class="field-error" hidden></p>
+        <button class="button primary wide" type="submit"><span>Unlock</span><svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+      </form>
+    </section>
+
+    <section id="desk" aria-labelledby="desk-title" hidden>
+      <h1 id="desk-title" class="visually-hidden">Access desk</h1>
+
+      <section class="hero" aria-label="System overview">
+        <pre id="tele-left" class="telemetry tele-left" aria-hidden="true"></pre>
+        <pre id="tele-right" class="telemetry tele-right" aria-hidden="true"></pre>
+
+        <ul class="gauges gauges-left" aria-label="Request summary">
+          <li class="gauge g-pending">
+            <svg class="gauge-ring" viewBox="-50 -50 100 100" aria-hidden="true" focusable="false"><circle class="g-ticks" r="46"/><circle class="g-track" r="39"/><circle id="gauge-pending" class="g-fill" r="39" pathLength="100" stroke-dasharray="0 100"/></svg>
+            <div class="gauge-read"><strong id="stat-pending">0</strong><span class="stat-label">Pending</span><span class="stat-sub">waiting for you</span></div>
+          </li>
+          <li class="gauge g-approved">
+            <svg class="gauge-ring" viewBox="-50 -50 100 100" aria-hidden="true" focusable="false"><circle class="g-ticks" r="46"/><circle class="g-track" r="39"/><circle id="gauge-approved" class="g-fill" r="39" pathLength="100" stroke-dasharray="0 100"/></svg>
+            <div class="gauge-read"><strong id="stat-approved">0</strong><span class="stat-label">Approved</span><span class="stat-sub">not yet run</span></div>
+          </li>
+        </ul>
+
+        <div class="core-wrap">
+          <div class="core">
+            <div class="core-art" aria-hidden="true">
+              <img class="core-photo" src="./img/jarvis-theme.webp" alt="" width="912" height="948">
+              <span class="core-photo-veil"></span>
+            </div>
+            <svg class="core-svg" viewBox="-200 -200 400 400" aria-hidden="true" focusable="false">
+            <defs>
+              <radialGradient id="core-glow">
+                <stop offset="0" class="cg-0"/>
+                <stop offset=".35" class="cg-1"/>
+                <stop offset="1" class="cg-2"/>
+              </radialGradient>
+              <path id="core-text-path" d="M0,-133 a133,133 0 1,1 -0.01,0"/>
+            </defs>
+            <circle class="c-halo" r="196"/>
+            <g class="spin s1"><g class="boost b1">
+              <circle class="c-ticks" r="186"/>
+              <circle class="c-ticks-major" r="186"/>
+            </g></g>
+            <g class="spin s2"><g class="boost b2">
+              <circle class="c-arc c-arc-a" r="170"/>
+              <circle class="c-arc c-hot c-arc-b" r="170"/>
+            </g></g>
+            <circle class="c-thin" r="156"/>
+            <g class="spin s3"><g class="boost b3">
+              <circle class="c-seg" r="145"/>
+            </g></g>
+            <g class="spin s4"><g class="boost b4">
+              <text class="c-label"><textPath href="#core-text-path">JARVIS COMPANION · APPROVAL GUARD ARMED · LOOPBACK LINK · ONE ACCESS PER APPROVAL ·</textPath></text>
+            </g></g>
+            <g class="spin s5"><g class="boost b5">
+              <circle class="c-arc c-arc-c" r="116"/>
+              <circle class="c-arc c-hot c-arc-d" r="108"/>
+            </g></g>
+            <circle class="c-fine" r="98"/>
+            <g class="c-cross">
+              <path d="M0-92v26M0 66v26M-92 0h26M66 0h26"/>
+              <path class="c-cross-diag" d="M-60-60l10 10M60-60l-10 10M-60 60l10-10M60 60l-10-10"/>
+            </g>
+            <g class="spin s6"><g class="boost b6">
+              <circle class="c-arc c-arc-e" r="78"/>
+              <polygon class="c-hex" points="0,-44 38,-22 38,22 0,44 -38,22 -38,-22"/>
+            </g></g>
+            <circle class="c-pulse-ring" r="58"/>
+            <circle class="c-core" r="56"/>
+            <circle class="c-core-ring" r="40"/>
+            <circle class="c-heart" r="16"/>
+          </svg>
+            <p class="core-label" aria-hidden="true"><span id="core-state">Standby</span></p>
+          </div>
+          <p id="greeting" class="greeting">All systems online.</p>
+          <p class="core-status"><span id="core-status">You decide what Jarvis can access, one request at a time.</span></p>
+          <p class="session-line">Session ends in <strong id="stat-session">–</strong></p>
+        </div>
+
+        <ul class="gauges gauges-right" aria-label="Worker summary">
+          <li class="gauge g-running">
+            <svg class="gauge-ring" viewBox="-50 -50 100 100" aria-hidden="true" focusable="false"><circle class="g-ticks" r="46"/><circle class="g-track" r="39"/><circle id="gauge-running" class="g-fill" r="39" pathLength="100" stroke-dasharray="0 100"/></svg>
+            <div class="gauge-read"><strong id="stat-running">0</strong><span class="stat-label">Running</span><span class="stat-sub">worker <b id="stat-worker">–</b></span></div>
+          </li>
+          <li class="gauge g-history">
+            <svg class="gauge-ring" viewBox="-50 -50 100 100" aria-hidden="true" focusable="false"><circle class="g-ticks" r="46"/><circle class="g-track" r="39"/><circle id="gauge-history" class="g-fill" r="39" pathLength="100" stroke-dasharray="0 100"/></svg>
+            <div class="gauge-read"><strong id="stat-history">0</strong><span class="stat-label">History</span><span class="stat-sub">closed requests</span></div>
+          </li>
+        </ul>
+      </section>
+
+      <div class="desk-head">
+        <p class="eyebrow">Access desk · one approval per access</p>
+        <button id="pause" class="button danger big" type="button" aria-pressed="false">
+          <svg aria-hidden="true"><use href="#i-pause"/></svg><span id="pause-label">Pause all access</span>
+        </button>
+        <button id="kill" class="button danger big" type="button" aria-pressed="false">
+          <span id="kill-label">Kill switch</span>
+        </button>
+      </div>
+
+      <div id="paused-banner" class="banner warn" hidden>
+        <svg aria-hidden="true"><use href="#i-pause"/></svg>
+        <div><strong>All access is paused.</strong> Outstanding approvals were revoked. Resuming does not restore them; new requests still need your approval.</div>
+      </div>
+      <div id="killed-banner" class="banner danger" hidden>
+        <div><strong>The kill switch is on.</strong> Nothing will be proposed or run until you turn it off, then resume access. The phone will also stop listening and will refuse device actions.</div>
+      </div>
+      <div id="worker-banner" class="banner error" hidden>
+        <svg aria-hidden="true"><use href="#i-alert"/></svg>
+        <div><strong>The background worker stopped after repeated errors.</strong> Approved requests won’t run automatically. Use <em>Run now</em> or restart the server.</div>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="Desk sections">
+        <button role="tab" id="tab-requests" aria-controls="panel-requests" aria-selected="true">Requests <span id="tab-badge" class="tab-badge" hidden>0</span></button>
+        <button role="tab" id="tab-history" aria-controls="panel-history" aria-selected="false" tabindex="-1">History</button>
+        <button role="tab" id="tab-activity" aria-controls="panel-activity" aria-selected="false" tabindex="-1">Activity</button>
+        <button role="tab" id="tab-memory" aria-controls="panel-memory" aria-selected="false" tabindex="-1" hidden>Memory</button>
+        <button role="tab" id="tab-brain" aria-controls="panel-brain" aria-selected="false" tabindex="-1">Brain</button>
+        <button role="tab" id="tab-connect" aria-controls="panel-connect" aria-selected="false" tabindex="-1">Connect</button>
+      </div>
+
+      <section id="panel-requests" role="tabpanel" aria-labelledby="tab-requests" class="panel-grid">
+        <div class="stack">
+          <section class="card" aria-labelledby="queue-title">
+            <header class="card-head"><h2 id="queue-title">Permission queue</h2><span id="queue-count" class="pill">0 pending</span></header>
+            <div id="requests" class="list"></div>
+          </section>
+          <section class="card" aria-labelledby="results-title">
+            <header class="card-head"><h2 id="results-title">Recent results</h2></header>
+            <div id="results" class="list"></div>
+          </section>
+        </div>
+        <aside class="card" aria-labelledby="request-title" hidden>
+          <header class="card-head"><h2 id="request-title">Test a request</h2></header>
+          <p class="muted small">Simulates Jarvis asking for a sample item. Nothing here reads your real files or accounts.</p>
+          <form id="request-form">
+            <label for="action">Action</label><select id="action" name="action" required></select>
+            <label for="target">Item</label><select id="target" name="target" required></select>
+            <label for="reason">Reason <span class="optional">optional</span></label>
+            <textarea id="reason" name="reason" rows="3" maxlength="240" placeholder="Why does Jarvis need this?" aria-describedby="reason-count"></textarea>
+            <p id="reason-count" class="hint">0 / 240</p>
+            <button id="propose" class="button primary wide" type="submit"><svg aria-hidden="true"><use href="#i-plus"/></svg><span>Create demo request</span></button>
+          </form>
+        </aside>
+      </section>
+
+      <section id="panel-history" role="tabpanel" aria-labelledby="tab-history" class="card" hidden>
+        <header class="card-head"><h2>Request history</h2><span id="history-count" class="pill"></span></header>
+        <form id="history-filters" class="filters">
+          <label>Status <select id="history-status"><option value="">All</option></select></label>
+          <label>Action <select id="history-action"><option value="">All</option></select></label>
+        </form>
+        <div id="history" class="list"></div>
+        <button id="history-more" class="button wide" type="button" hidden>Load more</button>
+      </section>
+
+      <section id="panel-activity" role="tabpanel" aria-labelledby="tab-activity" class="card" hidden>
+        <header class="card-head"><h2>Activity log</h2></header>
+        <form id="activity-filters" class="filters">
+          <label>Event <select id="activity-event"><option value="">All events</option></select></label>
+        </form>
+        <ol id="activity" class="timeline"></ol>
+        <button id="activity-more" class="button wide" type="button" hidden>Load more</button>
+      </section>
+
+      <section id="panel-memory" role="tabpanel" aria-labelledby="tab-memory" class="panel-grid" hidden>
+        <div class="stack">
+          <section class="card" aria-labelledby="memory-title">
+            <header class="card-head"><h2 id="memory-title">Workspace memory</h2></header>
+            <p class="muted small">Synthetic project notes stored locally. Only you (the unlocked owner) can see them; the agent key cannot read or write memory.</p>
+            <div class="filters">
+              <label>Workspace <select id="mem-workspace"></select></label>
+              <label>Project <select id="mem-project"></select></label>
+            </div>
+            <form id="mem-search" class="filters" role="search">
+              <label class="grow">Search <input id="mem-query" type="search" maxlength="320" placeholder="Title or text"></label>
+              <label>Kind <select id="mem-kind"><option value="">All kinds</option></select></label>
+            </form>
+            <div id="mem-records" class="list"></div>
+          </section>
+        </div>
+        <aside class="stack">
+          <section class="card" aria-labelledby="mem-new-title">
+            <header class="card-head"><h2 id="mem-new-title">Organize</h2></header>
+            <form id="mem-workspace-form" class="inline-form">
+              <label for="mem-workspace-title">New workspace</label>
+              <div class="row"><input id="mem-workspace-title" maxlength="160" required placeholder="e.g. Study planner"><button class="button" type="submit">Add</button></div>
+            </form>
+            <form id="mem-project-form" class="inline-form">
+              <label for="mem-project-title">New project</label>
+              <div class="row"><input id="mem-project-title" maxlength="160" required placeholder="e.g. Exam week"><button class="button" type="submit">Add</button></div>
+            </form>
+          </section>
+          <section class="card" aria-labelledby="mem-record-title">
+            <header class="card-head"><h2 id="mem-record-title">Add a record</h2></header>
+            <form id="mem-record-form">
+              <label for="mem-record-kind">Kind</label><select id="mem-record-kind"></select>
+              <label for="mem-record-name">Title</label><input id="mem-record-name" maxlength="160" required>
+              <label for="mem-record-body">Text <span class="optional">optional</span></label>
+              <textarea id="mem-record-body" rows="4" maxlength="16000"></textarea>
+              <button class="button primary wide" type="submit"><svg aria-hidden="true"><use href="#i-plus"/></svg><span>Save record</span></button>
+            </form>
+          </section>
+        </aside>
+      </section>
+
+      <section id="panel-brain" role="tabpanel" aria-labelledby="tab-brain" class="panel-grid" hidden>
+        <section class="card" aria-labelledby="brain-title">
+          <header class="card-head"><h2 id="brain-title">OpenJarvis brain</h2><span id="brain-pill" class="pill">Off</span></header>
+          <p class="muted small">OpenJarvis is the optional local language model on this computer. The phone talks only to this access desk; the desk forwards your prompt to OpenJarvis. Any tool it wants to run still needs your approval here. Nothing is executed automatically.</p>
+          <form id="brain-config-form">
+            <label for="brain-url">OpenJarvis server address</label>
+            <input id="brain-url" name="brain-url" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="127.0.0.1:8000" maxlength="200" aria-describedby="brain-url-help">
+            <p id="brain-url-help" class="muted small">Use the address printed by jarvis gui on this computer, usually 127.0.0.1:8000. Loopback or a private LAN IP only.</p>
+            <p id="brain-config-error" class="field-error" hidden></p>
+            <div class="row">
+              <button class="button" type="submit" id="brain-save">Save address</button>
+              <button class="button ghost" type="button" id="brain-check">Check connection</button>
+            </div>
+            <p id="brain-status" class="muted small" role="status"></p>
+          </form>
+        </section>
+        <section class="card" aria-labelledby="brain-ask-title">
+          <header class="card-head"><h2 id="brain-ask-title">Ask the brain</h2></header>
+          <p class="muted small">Prompts are sent through this desk. If OpenJarvis asks to read a sample item, it appears in the permission queue for you to allow or deny once.</p>
+          <form id="brain-ask-form">
+            <label for="brain-message">Prompt</label>
+            <textarea id="brain-message" name="brain-message" rows="4" maxlength="4000" required></textarea>
+            <p id="brain-ask-error" class="field-error" hidden></p>
+            <button class="button" type="submit" id="brain-ask">Send</button>
+          </form>
+          <div id="brain-log" class="list" aria-live="polite"></div>
+        </section>
+      </section>
+
+      <section id="panel-connect" role="tabpanel" aria-labelledby="tab-connect" class="panel-grid" hidden>
+        <div class="stack">
+          <section class="card" aria-labelledby="voice-title">
+            <header class="card-head"><h2 id="voice-title">Voice</h2><span id="voice-pill" class="pill">Muted</span></header>
+            <p class="muted small">Say “Hey Jarvis”, then a command. The first command only queues a request. Risky actions also need you to say Confirm or Cancel, and always show a card here. Nothing runs from the wake word alone.</p>
+            <p id="voice-status" class="muted small" role="status"></p>
+            <form id="voice-mute-form">
+              <button class="button" type="submit" id="voice-mute">Mute microphone</button>
+            </form>
+          </section>
+          <section class="card" aria-labelledby="phone-title">
+            <header class="card-head"><h2 id="phone-title">Phone</h2><span id="phone-pill" class="pill">Not seen</span></header>
+            <p class="muted small" id="phone-help">The Android app can stay connected in the background with a persistent notification. Accessibility and the notification listener are opt-in, explained on the phone, and every action still needs your approval. This cannot be listed on the Play Store as a general phone-control service; sideload only.</p>
+            <dl id="phone-status" class="scope"></dl>
+          </section>
+          <section class="card" aria-labelledby="plugins-title">
+            <header class="card-head"><h2 id="plugins-title">Plugins</h2></header>
+            <p class="muted small">Declarative manifests only. Enabling a plugin does not run it; each action still needs approval.</p>
+            <div id="plugin-list" class="list"></div>
+          </section>
+        </div>
+        <aside class="stack">
+          <section class="card" aria-labelledby="google-title">
+            <header class="card-head"><h2 id="google-title">Google apps</h2></header>
+            <p class="muted small">Sign-in happens on this computer in your browser, not on the phone. Use a separate Desktop OAuth client. Paste the client id only (it is not a secret). Exact Cloud Console steps are in the README. Read actions still need approval; send and write always need approval. Tokens stay in the desk’s local data folder on this computer.</p>
+            <form id="google-client-form">
+              <label for="google-client-id">OAuth client id</label>
+              <input id="google-client-id" name="google-client-id" maxlength="120" autocomplete="off" spellcheck="false" placeholder="1234-abc.apps.googleusercontent.com">
+              <button class="button" type="submit" id="google-client-save">Save client id</button>
+            </form>
+            <p id="google-client-status" class="muted small" role="status"></p>
+            <div id="google-services" class="list"></div>
+          </section>
+          <section class="card" aria-labelledby="hook-title">
+            <header class="card-head"><h2 id="hook-title">Webhooks and MCP</h2></header>
+            <p class="muted small">Only loopback or private IPv4 addresses. Each call is approved first. Redirects are not followed.</p>
+            <form id="webhook-form">
+              <label for="webhook-name">Webhook name</label>
+              <input id="webhook-name" maxlength="40" required>
+              <label for="webhook-url">Address</label>
+              <input id="webhook-url" maxlength="200" required placeholder="127.0.0.1:9090" spellcheck="false">
+              <button class="button" type="submit">Add webhook</button>
+            </form>
+            <div id="webhook-list" class="list"></div>
+            <form id="mcp-form">
+              <label for="mcp-name">MCP server name</label>
+              <input id="mcp-name" maxlength="40" required>
+              <label for="mcp-url">Address</label>
+              <input id="mcp-url" maxlength="200" required placeholder="127.0.0.1:8750" spellcheck="false">
+              <button class="button" type="submit">Add MCP server</button>
+            </form>
+            <div id="mcp-list" class="list"></div>
+          </section>
+        </aside>
+      </section>
+
+      <footer class="foot">
+        <span>Loopback by default · one approval per access</span>
+        <span id="version"></span>
+      </footer>
+    </section>
+  </main>
+
+  <dialog id="confirm" aria-labelledby="confirm-title">
+    <form method="dialog">
+      <h2 id="confirm-title">Are you sure?</h2>
+      <p id="confirm-text" class="muted"></p>
+      <div class="row end">
+        <button value="cancel" class="button" type="submit">Cancel</button>
+        <button value="ok" id="confirm-ok" class="button danger" type="submit">Delete</button>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>
