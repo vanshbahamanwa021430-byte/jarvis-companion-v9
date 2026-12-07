@@ -1,0 +1,413 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidMessage(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.role is string && data.role in ['USER', 'JARVIS'] &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 6000 &&
+             data.hasImage is bool &&
+             (!('actionTag' in data) || data.actionTag == null || (data.actionTag is string && data.actionTag.size() <= 64)) &&
+             (!('actionSummary' in data) || data.actionSummary == null || (data.actionSummary is string && data.actionSummary.size() <= 240)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidTask(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.priority is string && data.priority in ['LOW', 'NORMAL', 'CRITICAL'] &&
+             (!('dueLabel' in data) || data.dueLabel == null || (data.dueLabel is string && data.dueLabel.size() <= 80)) &&
+             data.completed is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidNote(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.body is string && data.body.size() >= 1 && data.body.size() <= 4000 &&
+             data.category is string && data.category in ['INTEL', 'PERSONAL', 'REMINDER'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPreferences(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.continuousConversation is bool &&
+             data.sentinelEnabled is bool &&
+             data.witLevel is string && data.witLevel in ['FORMAL', 'CLASSIC', 'CHEEKY'] &&
+             data.speechRate is number && data.speechRate >= 0.5 && data.speechRate <= 1.6 &&
+             data.speechPitch is number && data.speechPitch >= 0.5 && data.speechPitch <= 1.5 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidApproval(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.status is string && data.status in ['PENDING', 'ALLOWED', 'DENIED', 'EXPIRED', 'REVOKED'] &&
+             data.category is string && data.category in ['DEVICE_ACTION', 'WORKFLOW_RUN', 'PRIVATE_READ'] &&
+             data.target is string && data.target.size() >= 1 && data.target.size() <= 160 &&
+             data.resource is string && data.resource.size() >= 1 && data.resource.size() <= 240 &&
+             data.operation is string && data.operation.size() >= 1 && data.operation.size() <= 120 &&
+             data.purpose is string && data.purpose.size() >= 1 && data.purpose.size() <= 400 &&
+             (!('payloadJson' in data) || data.payloadJson == null || (data.payloadJson is string && data.payloadJson.size() <= 2000)) &&
+             (!('workflowRunId' in data) || data.workflowRunId == null || (data.workflowRunId is string && data.workflowRunId.size() <= 128)) &&
+             data.expiresAtEpochMs is int && data.expiresAtEpochMs > 0 &&
+             data.consumed is bool &&
+             (!('outcomeSummary' in data) || data.outcomeSummary == null || (data.outcomeSummary is string && data.outcomeSummary.size() <= 400)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidWorkflow(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.spokenBrief is string && data.spokenBrief.size() >= 1 && data.spokenBrief.size() <= 600 &&
+             data.triggerSchedule is string && data.triggerSchedule.size() >= 1 && data.triggerSchedule.size() <= 120 &&
+             data.timeZoneId is string && data.timeZoneId.size() >= 1 && data.timeZoneId.size() <= 64 &&
+             data.sourceScope is string && data.sourceScope.size() >= 1 && data.sourceScope.size() <= 240 &&
+             data.outputFormat is string && data.outputFormat.size() >= 1 && data.outputFormat.size() <= 120 &&
+             data.destination is string && data.destination.size() >= 1 && data.destination.size() <= 120 &&
+             data.status is string && data.status in ['ACTIVE', 'PAUSED'] &&
+             (!('lastRunStatus' in data) || data.lastRunStatus == null || (data.lastRunStatus is string && data.lastRunStatus.size() <= 64)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidWorkflowRun(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.workflowId is string && data.workflowId.size() >= 1 && data.workflowId.size() <= 128 &&
+             data.workflowTitle is string && data.workflowTitle.size() >= 1 && data.workflowTitle.size() <= 160 &&
+             data.occurrenceKey is string && data.occurrenceKey.size() >= 1 && data.occurrenceKey.size() <= 128 &&
+             data.status is string && data.status in ['AWAITING_APPROVAL', 'RUNNING', 'COMPLETED', 'DENIED', 'EXPIRED', 'CANCELLED', 'FAILED'] &&
+             data.lastStep is string && data.lastStep.size() >= 1 && data.lastStep.size() <= 200 &&
+             data.decision is string && data.decision in ['PENDING', 'ALLOWED', 'DENIED', 'EXPIRED', 'CANCELLED', 'REVOKED'] &&
+             (!('resultSummary' in data) || data.resultSummary == null || (data.resultSummary is string && data.resultSummary.size() <= 4000)) &&
+             (!('citedSources' in data) || data.citedSources == null || (data.citedSources is string && data.citedSources.size() <= 600)) &&
+             (!('approvalId' in data) || data.approvalId == null || (data.approvalId is string && data.approvalId.size() <= 128)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMemory(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.label is string && data.label.size() >= 1 && data.label.size() <= 120 &&
+             data.fact is string && data.fact.size() >= 1 && data.fact.size() <= 1000 &&
+             data.scopeTag is string && data.scopeTag in ['PREFERENCE', 'PROJECT', 'CONTEXT'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidConversation(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.participants is string && data.participants.size() >= 1 && data.participants.size() <= 240 &&
+             data.consentConfirmed is bool && data.consentConfirmed == true &&
+             data.rawTranscript is string && data.rawTranscript.size() >= 1 && data.rawTranscript.size() <= 8000 &&
+             data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 4000 &&
+             data.unclearFlagged is bool &&
+             data.retentionDays is int && data.retentionDays >= 1 && data.retentionDays <= 365 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidBuild(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.brief is string && data.brief.size() >= 1 && data.brief.size() <= 1000 &&
+             data.stack is string && data.stack.size() >= 1 && data.stack.size() <= 120 &&
+             data.revisionNumber is int && data.revisionNumber >= 1 && data.revisionNumber <= 999 &&
+             data.acceptanceChecks is string && data.acceptanceChecks.size() >= 1 && data.acceptanceChecks.size() <= 2000 &&
+             data.artifactCode is string && data.artifactCode.size() >= 1 && data.artifactCode.size() <= 12000 &&
+             (!('previousCode' in data) || data.previousCode == null || (data.previousCode is string && data.previousCode.size() <= 12000)) &&
+             data.diffSummary is string && data.diffSummary.size() >= 1 && data.diffSummary.size() <= 2000 &&
+             data.checkStatus is string && data.checkStatus in ['PASS', 'WARN'] &&
+             data.checkReport is string && data.checkReport.size() >= 1 && data.checkReport.size() <= 2000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidResearch(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 200 &&
+             data.inputs is string && data.inputs.size() >= 1 && data.inputs.size() <= 1500 &&
+             data.hypothesis is string && data.hypothesis.size() >= 1 && data.hypothesis.size() <= 1000 &&
+             data.observedFindings is string && data.observedFindings.size() >= 1 && data.observedFindings.size() <= 4000 &&
+             data.confidencePercent is int && data.confidencePercent >= 0 && data.confidencePercent <= 100 &&
+             data.uncertaintyNotes is string && data.uncertaintyNotes.size() >= 1 && data.uncertaintyNotes.size() <= 2000 &&
+             data.citations is string && data.citations.size() >= 1 && data.citations.size() <= 2000 &&
+             data.gateStatus is string && data.gateStatus in ['OPEN', 'APPROVED', 'STOPPED'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidDevice(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.deviceName is string && data.deviceName.size() >= 1 && data.deviceName.size() <= 120 &&
+             data.platform is string && data.platform.size() >= 1 && data.platform.size() <= 64 &&
+             data.status is string && data.status in ['ACTIVE', 'REVOKED'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidHandoff(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.sourceDevice is string && data.sourceDevice.size() >= 1 && data.sourceDevice.size() <= 120 &&
+             data.sessionSummary is string && data.sessionSummary.size() >= 1 && data.sessionSummary.size() <= 600 &&
+             data.status is string && data.status in ['PENDING', 'RESUMED', 'EXPIRED'] &&
+             data.expiresAtEpochMs is int && data.expiresAtEpochMs > 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      match /messages/{messageId} {
+        allow get: if isOwner(userId) && isValidId(messageId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(messageId) &&
+                         incoming().keys().hasAll(['userId', 'role', 'text', 'hasImage', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'role', 'text', 'actionTag', 'actionSummary', 'hasImage', 'createdAt']) &&
+                         isValidMessage(incoming(), userId);
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(messageId);
+      }
+
+      match /tasks/{taskId} {
+        allow get: if isOwner(userId) && isValidId(taskId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(taskId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'priority', 'completed', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'priority', 'dueLabel', 'completed', 'createdAt', 'updatedAt']) &&
+                         isValidTask(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(taskId) &&
+                         isValidTask(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['title', 'priority', 'dueLabel', 'completed', 'updatedAt'])
+                         );
+        allow delete: if isOwner(userId) && isValidId(taskId);
+      }
+
+      match /notes/{noteId} {
+        allow get: if isOwner(userId) && isValidId(noteId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(noteId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'body', 'category', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'body', 'category', 'createdAt', 'updatedAt']) &&
+                         isValidNote(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(noteId) &&
+                         isValidNote(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'category', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(noteId);
+      }
+
+      match /profile/{docId} {
+        allow get: if isOwner(userId) && docId == 'preferences';
+        allow list: if false;
+        allow create: if isOwner(userId) && docId == 'preferences' &&
+                         incoming().keys().hasAll(['userId', 'continuousConversation', 'sentinelEnabled', 'witLevel', 'speechRate', 'speechPitch', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'continuousConversation', 'sentinelEnabled', 'witLevel', 'speechRate', 'speechPitch', 'createdAt', 'updatedAt']) &&
+                         isValidPreferences(incoming(), userId);
+        allow update: if isOwner(userId) && docId == 'preferences' &&
+                         isValidPreferences(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'continuousConversation', 'sentinelEnabled', 'witLevel', 'speechRate', 'speechPitch', 'updatedAt'
+                         ]);
+        allow delete: if isOwner(userId) && docId == 'preferences';
+      }
+
+      // Specification v9: Zero-trust exact one-use Approval Gate
+      match /approvals/{approvalId} {
+        allow get: if isOwner(userId) && isValidId(approvalId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(approvalId) &&
+                         incoming().keys().hasAll(['userId', 'status', 'category', 'target', 'resource', 'operation', 'purpose', 'expiresAtEpochMs', 'consumed', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'status', 'category', 'target', 'resource', 'operation', 'purpose', 'payloadJson', 'workflowRunId', 'expiresAtEpochMs', 'consumed', 'outcomeSummary', 'createdAt', 'updatedAt']) &&
+                         incoming().status == 'PENDING' &&
+                         incoming().consumed == false &&
+                         isValidApproval(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(approvalId) &&
+                         isValidApproval(incoming(), userId) &&
+                         existing().status == 'PENDING' &&
+                         existing().consumed == false &&
+                         incoming().status != 'PENDING' &&
+                         (incoming().status != 'ALLOWED' || incoming().consumed == true) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().target == existing().target &&
+                         incoming().resource == existing().resource &&
+                         incoming().operation == existing().operation &&
+                         incoming().expiresAtEpochMs == existing().expiresAtEpochMs &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'consumed', 'outcomeSummary', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(approvalId);
+      }
+
+      // Specification v9: Anytime Workflows
+      match /workflows/{workflowId} {
+        allow get: if isOwner(userId) && isValidId(workflowId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(workflowId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'spokenBrief', 'triggerSchedule', 'timeZoneId', 'sourceScope', 'outputFormat', 'destination', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'spokenBrief', 'triggerSchedule', 'timeZoneId', 'sourceScope', 'outputFormat', 'destination', 'status', 'lastRunStatus', 'createdAt', 'updatedAt']) &&
+                         isValidWorkflow(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(workflowId) &&
+                         isValidWorkflow(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'triggerSchedule', 'sourceScope', 'outputFormat', 'destination', 'status', 'lastRunStatus', 'updatedAt'
+                         ]);
+        allow delete: if isOwner(userId) && isValidId(workflowId);
+      }
+
+      match /workflowRuns/{runId} {
+        allow get: if isOwner(userId) && isValidId(runId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(runId) &&
+                         incoming().keys().hasAll(['userId', 'workflowId', 'workflowTitle', 'occurrenceKey', 'status', 'lastStep', 'decision', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'workflowId', 'workflowTitle', 'occurrenceKey', 'status', 'lastStep', 'decision', 'resultSummary', 'citedSources', 'approvalId', 'createdAt', 'updatedAt']) &&
+                         isValidWorkflowRun(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(runId) &&
+                         isValidWorkflowRun(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().workflowId == existing().workflowId &&
+                         incoming().occurrenceKey == existing().occurrenceKey &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'status', 'lastStep', 'decision', 'resultSummary', 'citedSources', 'approvalId', 'updatedAt'
+                         ]);
+        allow delete: if isOwner(userId) && isValidId(runId);
+      }
+
+      // Specification v9: Tell Jarvis Once (Project Memory)
+      match /memories/{memoryId} {
+        allow get: if isOwner(userId) && isValidId(memoryId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(memoryId) &&
+                         incoming().keys().hasAll(['userId', 'label', 'fact', 'scopeTag', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'label', 'fact', 'scopeTag', 'createdAt', 'updatedAt']) &&
+                         isValidMemory(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(memoryId) &&
+                         isValidMemory(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['label', 'fact', 'scopeTag', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(memoryId);
+      }
+
+      // Specification v9: Consented Conversation Memory
+      match /conversations/{convId} {
+        allow get: if isOwner(userId) && isValidId(convId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(convId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'participants', 'consentConfirmed', 'rawTranscript', 'summary', 'unclearFlagged', 'retentionDays', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'participants', 'consentConfirmed', 'rawTranscript', 'summary', 'unclearFlagged', 'retentionDays', 'createdAt', 'updatedAt']) &&
+                         isValidConversation(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(convId) &&
+                         isValidConversation(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().consentConfirmed == existing().consentConfirmed &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'participants', 'summary', 'retentionDays', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(convId);
+      }
+
+      // Specification v9: Workshop Build Mode
+      match /builds/{buildId} {
+        allow get: if isOwner(userId) && isValidId(buildId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(buildId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'brief', 'stack', 'revisionNumber', 'acceptanceChecks', 'artifactCode', 'diffSummary', 'checkStatus', 'checkReport', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'brief', 'stack', 'revisionNumber', 'acceptanceChecks', 'artifactCode', 'previousCode', 'diffSummary', 'checkStatus', 'checkReport', 'createdAt', 'updatedAt']) &&
+                         isValidBuild(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(buildId) &&
+                         isValidBuild(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'brief', 'stack', 'revisionNumber', 'acceptanceChecks', 'artifactCode', 'previousCode', 'diffSummary', 'checkStatus', 'checkReport', 'updatedAt'
+                         ]);
+        allow delete: if isOwner(userId) && isValidId(buildId);
+      }
+
+      // Specification v9: Research Experiment Ledger
+      match /research/{entryId} {
+        allow get: if isOwner(userId) && isValidId(entryId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(entryId) &&
+                         incoming().keys().hasAll(['userId', 'topic', 'inputs', 'hypothesis', 'observedFindings', 'confidencePercent', 'uncertaintyNotes', 'citations', 'gateStatus', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'topic', 'inputs', 'hypothesis', 'observedFindings', 'confidencePercent', 'uncertaintyNotes', 'citations', 'gateStatus', 'createdAt', 'updatedAt']) &&
+                         isValidResearch(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(entryId) &&
+                         isValidResearch(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['gateStatus', 'observedFindings', 'uncertaintyNotes', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(entryId);
+      }
+
+      // Specification v9: Paired Devices
+      match /devices/{deviceId} {
+        allow get: if isOwner(userId) && isValidId(deviceId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(deviceId) &&
+                         incoming().keys().hasAll(['userId', 'deviceName', 'platform', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'deviceName', 'platform', 'status', 'createdAt', 'updatedAt']) &&
+                         isValidDevice(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(deviceId) &&
+                         isValidDevice(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['deviceName', 'status', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(deviceId);
+      }
+
+      // Specification v9: Expiring Session Handoffs
+      match /handoffs/{handoffId} {
+        allow get: if isOwner(userId) && isValidId(handoffId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(handoffId) &&
+                         incoming().keys().hasAll(['userId', 'sourceDevice', 'sessionSummary', 'status', 'expiresAtEpochMs', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'sourceDevice', 'sessionSummary', 'status', 'expiresAtEpochMs', 'createdAt', 'updatedAt']) &&
+                         isValidHandoff(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(handoffId) &&
+                         isValidHandoff(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().expiresAtEpochMs == existing().expiresAtEpochMs &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(handoffId);
+      }
+    }
+  }
+}

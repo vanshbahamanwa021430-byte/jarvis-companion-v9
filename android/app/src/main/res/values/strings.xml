@@ -1,0 +1,35 @@
+<resources>
+    <string name="app_name">Jarvis</string>
+    <string name="hud_subtitle">MARK VII // HOLOGRAPHIC VOICE INTERFACE</string>
+    <string name="auth_clearance_title">SECURITY CLEARANCE REQUIRED</string>
+    <string name="auth_clearance_body">Authenticate with your Google account to synchronize conversation logs, directives, dossiers, and sentinel calibration across devices.</string>
+    <string name="auth_sign_in_google">Sign in with Google</string>
+    <string name="auth_verifying">Verifying credentials…</string>
+
+    <string name="nav_core">Core</string>
+    <string name="nav_workflows">Workflows</string>
+    <string name="nav_approvals">Approvals</string>
+    <string name="nav_studio">Studio</string>
+    <string name="nav_systems">Systems</string>
+    <string name="nav_directives">Directives</string>
+    <string name="nav_protocol">Protocol</string>
+
+    <string name="sentinel_channel_name">Jarvis 24/7 Sentinel</string>
+    <string name="sentinel_channel_desc">Keeps continuous wake-word voice recognition active while Jarvis Sentinel Mode is enabled.</string>
+    <string name="sentinel_notif_title">Jarvis Sentinel Online</string>
+    <string name="sentinel_notif_standby">Say \"Jarvis\" for hands-free command</string>
+    <string name="sentinel_notif_listening">Listening for your instruction…</string>
+    <string name="sentinel_notif_speaking">Jarvis is responding…</string>
+    <string name="sentinel_notif_paused">Sentinel paused — tap Resume to listen</string>
+    <string name="sentinel_action_pause">Pause</string>
+    <string name="sentinel_action_resume">Resume</string>
+    <string name="sentinel_action_stop">Stop</string>
+
+    <string name="cd_arc_core">Jarvis Arc Core voice control button</string>
+    <string name="cd_attach_photo">Analyze photo with Jarvis vision</string>
+    <string name="cd_send_command">Send text command to Jarvis</string>
+    <string name="cd_clear_transcript">Clear conversation transcript</string>
+    <string name="cd_refresh_telemetry">Refresh device telemetry</string>
+    <string name="cd_delete_item">Delete item</string>
+    <string name="cd_hud_banner">Jarvis holographic interface backdrop</string>
+</resources>

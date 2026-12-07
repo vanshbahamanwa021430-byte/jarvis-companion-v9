@@ -1,0 +1,6 @@
+{
+  "name": "Jarvis",
+  "description": "Voice-first cyan holographic HUD AI assistant with 24/7 wake-word listening, live device command execution, visual analysis, and cloud-synced memory.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

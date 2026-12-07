@@ -1,0 +1,60 @@
+{
+  "version": "2.0",
+  "description": "Jarvis Companion Specification v9 per-user cloud Firestore schema",
+  "collections": {
+    "users/{userId}/messages/{messageId}": {
+      "owner": "userId",
+      "fields": ["userId", "role", "text", "actionTag?", "actionSummary?", "hasImage", "createdAt"]
+    },
+    "users/{userId}/tasks/{taskId}": {
+      "owner": "userId",
+      "fields": ["userId", "title", "priority", "dueLabel?", "completed", "createdAt", "updatedAt"]
+    },
+    "users/{userId}/notes/{noteId}": {
+      "owner": "userId",
+      "fields": ["userId", "title", "body", "category", "createdAt", "updatedAt"]
+    },
+    "users/{userId}/profile/preferences": {
+      "owner": "userId",
+      "fields": ["userId", "continuousConversation", "sentinelEnabled", "witLevel", "speechRate", "speechPitch", "createdAt", "updatedAt"]
+    },
+    "users/{userId}/approvals/{approvalId}": {
+      "owner": "userId",
+      "invariants": ["exact one-use transition from PENDING", "target/resource/operation/expiry immutable after create"],
+      "fields": ["userId", "status", "category", "target", "resource", "operation", "purpose", "payloadJson?", "workflowRunId?", "expiresAtEpochMs", "consumed", "outcomeSummary?", "createdAt", "updatedAt"]
+    },
+    "users/{userId}/workflows/{workflowId}": {
+      "owner": "userId",
+      "fields": ["userId", "title", "spokenBrief", "triggerSchedule", "timeZoneId", "sourceScope", "outputFormat", "destination", "status", "lastRunStatus?", "createdAt", "updatedAt"]
+    },
+    "users/{userId}/workflowRuns/{runId}": {
+      "owner": "userId",
+      "fields": ["userId", "workflowId", "workflowTitle", "occurrenceKey", "status", "lastStep", "decision", "resultSummary?", "citedSources?", "approvalId?", "createdAt", "updatedAt"]
+    },
+    "users/{userId}/memories/{memoryId}": {
+      "owner": "userId",
+      "fields": ["userId", "label", "fact", "scopeTag", "createdAt", "updatedAt"]
+    },
+    "users/{userId}/conversations/{convId}": {
+      "owner": "userId",
+      "invariants": ["consentConfirmed must be true"],
+      "fields": ["userId", "title", "participants", "consentConfirmed", "rawTranscript", "summary", "unclearFlagged", "retentionDays", "createdAt", "updatedAt"]
+    },
+    "users/{userId}/builds/{buildId}": {
+      "owner": "userId",
+      "fields": ["userId", "title", "brief", "stack", "revisionNumber", "acceptanceChecks", "artifactCode", "previousCode?", "diffSummary", "checkStatus", "checkReport", "createdAt", "updatedAt"]
+    },
+    "users/{userId}/research/{entryId}": {
+      "owner": "userId",
+      "fields": ["userId", "topic", "inputs", "hypothesis", "observedFindings", "confidencePercent", "uncertaintyNotes", "citations", "gateStatus", "createdAt", "updatedAt"]
+    },
+    "users/{userId}/devices/{deviceId}": {
+      "owner": "userId",
+      "fields": ["userId", "deviceName", "platform", "status", "createdAt", "updatedAt"]
+    },
+    "users/{userId}/handoffs/{handoffId}": {
+      "owner": "userId",
+      "fields": ["userId", "sourceDevice", "sessionSummary", "status", "expiresAtEpochMs", "createdAt", "updatedAt"]
+    }
+  }
+}

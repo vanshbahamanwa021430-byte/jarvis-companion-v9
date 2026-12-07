@@ -6,14 +6,22 @@ __pycache__/
 *.log
 config.json
 .env*
+!.env.example
 
-# Android shell build output (the project sources are committed)
+# Android build outputs (project sources are committed)
 android-app/local.properties
 android-app/.gradle/
 android-app/build/
 android-app/app/build/
 android-app/*.iml
 android-app/*.apk
+android/local.properties
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/build/
+android/*.iml
+android/*.apk
 .local-demo/
 jarvis-companion-v2.1.apk
 jarvis-companion-v2.2.apk
