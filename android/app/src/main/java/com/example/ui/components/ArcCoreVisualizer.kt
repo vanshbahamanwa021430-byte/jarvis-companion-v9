@@ -153,6 +153,15 @@ fun ArcCoreVisualizer(
             )
             .testTag("arc_core_button")
     ) {
+        androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(id = R.drawable.jarvis_core_orb),
+            contentDescription = null,
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            alpha = 0.85f,
+            modifier = Modifier
+                .fillMaxSize(0.76f)
+                .clip(CircleShape)
+        )
         Canvas(modifier = Modifier.fillMaxSize()) {
             val radius = size.minDimension / 2f
             val center = Offset(size.width / 2f, size.height / 2f)

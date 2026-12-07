@@ -81,6 +81,7 @@ import com.example.firebase.onGoogleSignInClicked
 import com.example.firebase.signOutUser
 import com.example.ui.screens.ApprovalsScreen
 import com.example.ui.screens.CoreHudScreen
+import com.example.ui.screens.LocalAmberHudScreen
 import com.example.ui.screens.ProtocolScreen
 import com.example.ui.screens.SecurityGateScreen
 import com.example.ui.screens.StudioScreen
@@ -89,6 +90,7 @@ import com.example.ui.theme.JarvisTheme
 import com.example.viewmodel.CompanionV9ViewModel
 import com.example.viewmodel.JarvisViewModel
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.auth
 
@@ -127,6 +129,15 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun JarvisRootApp() {
     val context = LocalContext.current
+    val firebaseAvailable = remember(context) {
+        runCatching { FirebaseApp.getApps(context).isNotEmpty() }.getOrDefault(false)
+    }
+
+    if (!firebaseAvailable) {
+        LocalAmberHudScreen()
+        return
+    }
+
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
 
