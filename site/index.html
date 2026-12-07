@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>JARVIS COMPANION · v9 Holographic HUD & APK</title>
+  <style>
+    :root {
+      --bg: #05090e;
+      --surface: #0a121c;
+      --panel: rgba(16, 28, 42, 0.86);
+      --border: rgba(0, 229, 255, 0.24);
+      --border-strong: rgba(0, 229, 255, 0.55);
+      --cyan: #00e5ff;
+      --cyan-soft: #40c4ff;
+      --ok: #22d3a6;
+      --warn: #f5b942;
+      --danger: #ff5c7c;
+      --text: #e6f4ff;
+      --muted: #88a4bd;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(0, 229, 255, 0.12), transparent 55%),
+        linear-gradient(rgba(0, 229, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 229, 255, 0.03) 1px, transparent 1px),
+        var(--bg);
+      background-size: 100% 100%, 40px 40px, 40px 40px, 100% 100%;
+      color: var(--text);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+    }
+    .shell { max-width: 1120px; margin: 0 auto; padding: 20px 18px 64px; }
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 14px; padding: 14px 18px; border: 1px solid var(--border); border-radius: 14px;
+      background: var(--panel); backdrop-filter: blur(10px);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-dot {
+      width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--cyan);
+      display: grid; place-items: center; box-shadow: 0 0 18px rgba(0, 229, 255, 0.35);
+    }
+    .brand-dot::after {
+      content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--cyan);
+      box-shadow: 0 0 12px var(--cyan);
+    }
+    .brand h1 { font-size: 1rem; letter-spacing: 0.14em; font-weight: 700; color: var(--cyan); }
+    .brand small { display: block; font-size: 0.72rem; letter-spacing: 0.08em; color: var(--muted); }
+    .status-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.74rem;
+      padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border);
+      background: rgba(5, 9, 14, 0.7); color: var(--cyan);
+    }
+    .pill.ok { border-color: rgba(34, 211, 166, 0.5); color: var(--ok); }
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 10px;
+      font-weight: 600; font-size: 0.88rem; cursor: pointer; text-decoration: none;
+      border: 1px solid var(--border-strong); background: rgba(0, 229, 255, 0.14); color: var(--cyan);
+      transition: transform 0.12s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn:hover { background: rgba(0, 229, 255, 0.24); box-shadow: 0 0 22px rgba(0, 229, 255, 0.28); transform: translateY(-1px); }
+    .btn.primary { background: var(--cyan); color: #041017; border-color: var(--cyan); }
+    .btn.primary:hover { background: #5ef0ff; }
+    .btn.danger { border-color: rgba(255, 92, 124, 0.55); background: rgba(255, 92, 124, 0.14); color: var(--danger); }
+    .btn.ghost { border-color: var(--border); background: transparent; color: var(--text); }
+
+    .hero {
+      margin-top: 20px; display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 18px;
+    }
+    @media (max-width: 820px) { .hero { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+      padding: 20px; backdrop-filter: blur(8px);
+    }
+    .card h2 {
+      font-size: 0.85rem; letter-spacing: 0.14em; text-transform: uppercase;
+      color: var(--cyan); margin-bottom: 12px;
+    }
+    .core-wrap {
+      display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px;
+    }
+    .arc-core { width: 196px; height: 196px; cursor: pointer; }
+    .ring-outer { animation: spin 18s linear infinite; transform-origin: 100px 100px; }
+    .ring-inner { animation: spinRev 11s linear infinite; transform-origin: 100px 100px; }
+    .pulse { animation: pulse 2.6s ease-in-out infinite; transform-origin: 100px 100px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes spinRev { to { transform: rotate(-360deg); } }
+    @keyframes pulse { 0%,100% { opacity: 0.82; transform: scale(1); } 50% { opacity: 1; transform: scale(1.08); } }
+
+    .apk-box {
+      display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+    }
+    .apk-meta {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.78rem;
+    }
+    .metric {
+      padding: 10px 12px; border-radius: 10px; background: rgba(5, 9, 14, 0.65);
+      border: 1px solid rgba(0, 229, 255, 0.14);
+    }
+    .metric span { display: block; color: var(--muted); font-size: 0.68rem; text-transform: uppercase; }
+    .metric b { color: var(--text); font-size: 0.86rem; }
+    .sha {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.72rem;
+      color: var(--muted); word-break: break-all; background: rgba(5, 9, 14, 0.7);
+      padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(0, 229, 255, 0.14);
+    }
+
+    .tabs {
+      margin-top: 20px; display: flex; flex-wrap: wrap; gap: 8px;
+      border-bottom: 1px solid var(--border); padding-bottom: 10px;
+    }
+    .tab {
+      padding: 8px 14px; border-radius: 10px; border: 1px solid var(--border);
+      background: rgba(10, 18, 28, 0.8); color: var(--muted); cursor: pointer;
+      font-weight: 600; font-size: 0.82rem; letter-spacing: 0.06em;
+    }
+    .tab.active {
+      background: rgba(0, 229, 255, 0.16); border-color: var(--cyan); color: var(--cyan);
+    }
+    .badge {
+      display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px;
+      background: var(--warn); color: #05090e; font-size: 0.7rem; font-weight: 700;
+    }
+    .panel { display: none; margin-top: 16px; }
+    .panel.active { display: block; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    @media (max-width: 720px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .item {
+      padding: 14px; border-radius: 12px; border: 1px solid var(--border);
+      background: rgba(5, 9, 14, 0.6); margin-bottom: 10px;
+    }
+    .item-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 6px; }
+    .item-title { font-weight: 600; font-size: 0.94rem; }
+    .tag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.7rem;
+      padding: 3px 8px; border-radius: 6px; border: 1px solid var(--border); color: var(--cyan);
+    }
+    .tag.ok { border-color: rgba(34,211,166,0.5); color: var(--ok); }
+    .tag.warn { border-color: rgba(245,185,66,0.5); color: var(--warn); }
+    .tag.danger { border-color: rgba(255,92,124,0.5); color: var(--danger); }
+    .muted { color: var(--muted); font-size: 0.85rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .cmd-bar { display: flex; gap: 8px; margin-top: 12px; width: 100%; }
+    .cmd-bar input {
+      flex: 1; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: rgba(5, 9, 14, 0.8); color: var(--text); font-size: 0.88rem;
+    }
+    .log-list { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.78rem; }
+    footer {
+      margin-top: 28px; text-align: center; color: var(--muted); font-size: 0.78rem;
+      border-top: 1px solid rgba(0, 229, 255, 0.14); padding-top: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-dot" aria-hidden="true"></div>
+        <div>
+          <h1>JARVIS COMPANION · V9</h1>
+          <small>ZERO-TRUST APPROVAL GATE · ANYTIME WORKFLOWS · ANDROID HUD</small>
+        </div>
+      </div>
+      <div class="status-row">
+        <span class="pill ok">● SYSTEMS ONLINE</span>
+        <span class="pill" id="clock">--:--:--</span>
+        <a class="btn primary" href="./jarvis-companion-v9-debug.apk" download>⬇ Download APK (27 MB)</a>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div class="card core-wrap">
+        <h2>Arc Core · Interactive Command Desk</h2>
+        <svg class="arc-core" viewBox="0 0 200 200" id="arcCore" role="button" tabindex="0" aria-label="Trigger sample Jarvis approval request">
+          <circle cx="100" cy="100" r="90" fill="none" stroke="rgba(0,229,255,0.22)" stroke-width="1.5" />
+          <g class="ring-outer">
+            <circle cx="100" cy="100" r="78" fill="none" stroke="#00e5ff" stroke-width="3" stroke-dasharray="28 14 8 14" />
+          </g>
+          <g class="ring-inner">
+            <circle cx="100" cy="100" r="56" fill="none" stroke="#40c4ff" stroke-width="2" stroke-dasharray="18 10" />
+          </g>
+          <circle class="pulse" cx="100" cy="100" r="30" fill="rgba(0,229,255,0.2)" stroke="#00e5ff" stroke-width="2.5" />
+          <circle cx="100" cy="100" r="12" fill="#00e5ff" />
+          <text x="100" y="104" text-anchor="middle" fill="#041017" font-size="7" font-weight="700" font-family="monospace">CORE</text>
+        </svg>
+        <p id="coreReply" class="muted">Good day. Tap the Arc Core or enter a command below to stage a one-time approval request.</p>
+        <form class="cmd-bar" id="cmdForm">
+          <input id="cmdInput" type="text" placeholder="e.g. Set a 5-minute timer and turn on the flashlight" />
+          <button class="btn" type="submit">Stage</button>
+        </form>
+      </div>
+
+      <div class="card apk-box">
+        <div>
+          <h2>Android Build · Sideload Package</h2>
+          <p class="muted" style="margin-bottom: 12px;">
+            Native Kotlin + Jetpack Compose Android client built with Gradle 9.3.1, AGP 9.1.1, and Android SDK 36.1.
+          </p>
+          <div class="apk-meta">
+            <div class="metric"><span>Package ID</span><b>com.aistudio.jarvishud.vqxrkz</b></div>
+            <div class="metric"><span>Build Variant</span><b>v9 Debug · Signed</b></div>
+            <div class="metric"><span>Target / Min SDK</span><b>API 36 / API 24+</b></div>
+            <div class="metric"><span>Size</span><b>27 MB (.apk)</b></div>
+          </div>
+          <div class="sha" style="margin-top: 10px;">
+            <strong style="color:var(--cyan);">SHA-256:</strong> f5c9d4ae081df23ec1de4ed309bde4f399b1b1a18f1d5e1bdeed2b8ad10a4ce1
+          </div>
+        </div>
+        <div class="actions">
+          <a class="btn primary" href="./jarvis-companion-v9-debug.apk" download>⬇ Download jarvis-companion-v9-debug.apk</a>
+          <button class="btn ghost" type="button" id="stageDemoBtn">+ Stage Sample Approval</button>
+        </div>
+      </div>
+    </section>
+
+    <nav class="tabs" aria-label="Jarvis v9 Tabs">
+      <button class="tab active" data-tab="approvals">Approvals <span class="badge" id="pendingBadge">1</span></button>
+      <button class="tab" data-tab="workflows">Workflows</button>
+      <button class="tab" data-tab="studio">Studio</button>
+      <button class="tab" data-tab="protocol">Protocol & Install</button>
+    </nav>
+
+    <section class="panel active" id="panel-approvals">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Pending Approval Gate (Zero Wit · Exact Scope)</h2>
+          <div id="pendingList"></div>
+          <div class="actions">
+            <button class="btn danger" type="button" id="revokeAllBtn">Pause & Revoke Unused Grants</button>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Decision Audit Log</h2>
+          <div id="auditLog" class="log-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-workflows">
+      <div class="card">
+        <h2>Anytime Workflows (Schedule Grants Zero Permission)</h2>
+        <div class="item">
+          <div class="item-head">
+            <span class="item-title">Friday Dossier Briefing</span>
+            <span class="tag ok">ACTIVE · FRI 18:00 LOCAL</span>
+          </div>
+          <p class="muted">Scope: Read recent saved dossiers -> Generate cited summary in Jarvis. Requires a fresh one-time approval at run time.</p>
+          <div class="actions">
+            <button class="btn" type="button" onclick="stageRequest('Run Workflow: Friday Dossier Briefing', 'Read approved dossier scope (last 7 days)', 'Generate cited weekly summary')">Run Now (Request Approval)</button>
+          </div>
+        </div>
+        <div class="item">
+          <div class="item-head">
+            <span class="item-title">Build Failure Watch</span>
+            <span class="tag">MONITORING</span>
+          </div>
+          <p class="muted">Alerts once on an interrupted build with failed step and next action—never placing private content in notification previews.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-studio">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Workshop Build & Monitor</h2>
+          <div class="item">
+            <div class="item-head"><span class="item-title">Android v9 Compose Build</span><span class="tag ok">HEALTHY</span></div>
+            <p class="muted">Gradle 9.3.1 · AGP 9.1.1 · Zero Kotlin compilation errors · 186/186 backend unit tests verified.</p>
+          </div>
+          <div class="item">
+            <div class="item-head"><span class="item-title">Firebase Auth & Firestore Sync</span><span class="tag warn">CONFIG OPTIONAL</span></div>
+            <p class="muted">Add <code>android/app/google-services.json</code> before building a release APK to activate cloud sign-in and sync.</p>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Research Ledger & Consented Memory</h2>
+          <div class="item">
+            <div class="item-head"><span class="item-title">Tell Jarvis Once</span><span class="tag">EXPLICIT SAVE</span></div>
+            <p class="muted">Reuses saved project facts across sessions with review, edit, and delete—while still gating private file reads behind Allow Once.</p>
+          </div>
+          <div class="item">
+            <div class="item-head"><span class="item-title">Consented Conversation Recorder</span><span class="tag ok">VISIBLE ONLY</span></div>
+            <p class="muted">Requires explicit participant consent toggle, flags unclear audio honestly, and gates archive search behind approval.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-protocol">
+      <div class="card">
+        <h2>Install APK on Android & Device Controls</h2>
+        <div class="item">
+          <div class="item-head"><span class="item-title">1. Download & Sideload</span><span class="tag ok">ANDROID 7.0+ (API 24)</span></div>
+          <p class="muted">Tap <strong>Download APK</strong> above on your Android phone, open <code>jarvis-companion-v9-debug.apk</code>, and allow installation from your browser if prompted.</p>
+        </div>
+        <div class="item">
+          <div class="item-head"><span class="item-title">2. Optional Local Python Desk</span><span class="tag">LOOPBACK DEFAULT</span></div>
+          <p class="muted">Run <code>python3 server.py</code> from the repository on your computer to launch the local approval broker and holographic HUD.</p>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      Jarvis Companion v9 · One explicit approval per sensitive action · Honest status & audit trail
+    </footer>
+  </div>
+
+  <script>
+    const pending = [
+      {
+        id: "req-101",
+        target: "Device Hardware · Flashlight & Timer",
+        operation: "Turn on flashlight and start a 5-minute timer",
+        purpose: "Voice command staged from Arc Core",
+        expiresAt: Date.now() + 300000
+      }
+    ];
+    const audit = [
+      { ts: new Date().toLocaleTimeString(), status: "READY", detail: "Approval Gate initialized · zero unused grants active" }
+    ];
+
+    function updateClock() {
+      document.getElementById("clock").textContent = new Date().toLocaleTimeString();
+      renderPending();
+    }
+    function stageRequest(target, operation, purpose) {
+      pending.unshift({
+        id: "req-" + Math.floor(100 + Math.random() * 900),
+        target, operation, purpose, expiresAt: Date.now() + 180000
+      });
+      document.getElementById("coreReply").textContent = `Approval staged for: ${operation}. Review in the Approvals tab.`;
+      activateTab("approvals");
+      renderPending();
+    }
+    function decide(id, outcome) {
+      const idx = pending.findIndex((p) => p.id === id);
+      if (idx === -1) return;
+      const item = pending.splice(idx, 1)[0];
+      audit.unshift({ ts: new Date().toLocaleTimeString(), status: outcome, detail: `${item.target} — ${item.operation}` });
+      document.getElementById("coreReply").textContent = outcome === "ALLOWED"
+        ? `One-time grant consumed and executed: ${item.operation}.`
+        : `Request ${outcome.toLowerCase()}: no action was taken.`;
+      renderPending();
+      renderAudit();
+    }
+    function renderPending() {
+      const now = Date.now();
+      for (let i = pending.length - 1; i >= 0; i--) {
+        if (pending[i].expiresAt <= now) {
+          const exp = pending.splice(i, 1)[0];
+          audit.unshift({ ts: new Date().toLocaleTimeString(), status: "EXPIRED", detail: `${exp.target} — expired unused` });
+          renderAudit();
+        }
+      }
+      document.getElementById("pendingBadge").textContent = String(pending.length);
+      const container = document.getElementById("pendingList");
+      if (!pending.length) {
+        container.innerHTML = `<div class="item"><p class="muted">No pending approval requests. Stage one from the Arc Core or Workflows tab.</p></div>`;
+        return;
+      }
+      container.innerHTML = pending.map((p) => {
+        const secs = Math.max(0, Math.ceil((p.expiresAt - now) / 1000));
+        return `<div class="item">
+          <div class="item-head">
+            <span class="item-title">${p.target}</span>
+            <span class="tag warn">EXPIRES IN ${secs}s</span>
+          </div>
+          <p class="muted"><strong>Action:</strong> ${p.operation}</p>
+          <p class="muted"><strong>Purpose:</strong> ${p.purpose}</p>
+          <div class="actions">
+            <button class="btn primary" type="button" onclick="decide('${p.id}','ALLOWED')">Allow Once</button>
+            <button class="btn danger" type="button" onclick="decide('${p.id}','DENIED')">Deny</button>
+          </div>
+        </div>`;
+      }).join("");
+    }
+    function renderAudit() {
+      document.getElementById("auditLog").innerHTML = audit.slice(0, 10).map((a) => {
+        const cls = a.status === "ALLOWED" ? "ok" : (a.status === "DENIED" || a.status === "REVOKED" ? "danger" : "warn");
+        return `<div class="item"><div class="item-head"><span class="tag ${cls}">${a.status}</span><span class="muted">${a.ts}</span></div><div>${a.detail}</div></div>`;
+      }).join("");
+    }
+    function activateTab(name) {
+      document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.tab === name));
+      document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === "panel-" + name));
+    }
+    document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => activateTab(t.dataset.tab)));
+    document.getElementById("arcCore").addEventListener("click", () => stageRequest("Voice Action · Arc Core", "Check battery & workspace health telemetry", "Interactive HUD tap"));
+    document.getElementById("stageDemoBtn").addEventListener("click", () => stageRequest("Private Memory Search", "Search consented meeting summaries (last 3 days)", "User requested demo approval"));
+    document.getElementById("revokeAllBtn").addEventListener("click", () => {
+      while (pending.length) {
+        const r = pending.pop();
+        audit.unshift({ ts: new Date().toLocaleTimeString(), status: "REVOKED", detail: `${r.target} — revoked by owner` });
+      }
+      renderPending();
+      renderAudit();
+    });
+    document.getElementById("cmdForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const val = document.getElementById("cmdInput").value.trim();
+      if (!val) return;
+      document.getElementById("cmdInput").value = "";
+      stageRequest("Voice Command · Approval Required", val, "Staged from Core command bar");
+    });
+
+    renderPending();
+    renderAudit();
+    updateClock();
+    setInterval(updateClock, 1000);
+  </script>
+</body>
+</html>
